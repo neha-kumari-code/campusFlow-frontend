@@ -1,40 +1,44 @@
 import { useState } from "react";
 import { Toaster } from "react-hot-toast";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { StudentDashboard } from "./components/studentDashboard";
-import { AdminDashboard } from "./components/adminDashboard";
-import { WorkerDashboard } from "./components/workerDashboard";
-import { StaffDashboard } from "./components/staffDashboard";
-import { GoogleLogin } from "./components/login";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { Dashboard } from "./pages/student/Dashboard";
+import { Layout } from "./pages/student/Layout";
+import { GoogleLogin } from "./pages/user/login";
+import { CompleteProfile } from "./pages/student/completeProfile";
 function App() {
   return (
     <>
-      <BrowserRouter>
-        <Toaster position="top-right" />
+      <Toaster position="top-right" />
 
-        <Routes>
-          {/* Public route */}
-          <Route path="/auth" element={<GoogleLogin />} />
+      <Routes>
+        {/* Public route */}
+        <Route path="/auth" element={<GoogleLogin />} />
 
-          {/* Student routes */}
-          <Route path="/student/dashboard" element={<StudentDashboard />} />
+        {/* Student routes */}
+        <Route path="/student" element={<Layout />}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="complete-profile" element={<CompleteProfile />} />
+          {/* <Route path="report-issue" element={<ReportIssue />} /> */}
+          {/* <Route path="my-issues" element={<MyIssues />} /> */}
+          {/* <Route path="notifications" element={<Notifications />} /> */}
+          {/* <Route path="profile" element={<Profile />} /> */}
+        </Route>
 
-          {/* Staff routes */}
-          <Route path="/staff/dashboard" element={<StaffDashboard />} />
+        {/* Staff routes */}
+        {/* <Route path="/staff/dashboard" element={<StaffDashboard />} /> */}
 
-          {/* Admin routes */}
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        {/* Admin routes */}
+        {/* <Route path="/admin/dashboard" element={<AdminDashboard />} /> */}
 
-          {/* Worker routes */}
-          <Route path="/worker/dashboard" element={<WorkerDashboard />} />
+        {/* Worker routes */}
+        {/* <Route path="/worker/dashboard" element={<WorkerDashboard />} /> */}
 
-          {/* Default route */}
-          <Route path="/" element={<Navigate to="/auth" replace />} />
+        {/* Default route */}
+        <Route path="/" element={<Navigate to="/auth" replace />} />
 
-          {/* Unknown routes */}
-          <Route path="*" element={<Navigate to="/auth" replace />} />
-        </Routes>
-      </BrowserRouter>
+        {/* Unknown routes */}
+        <Route path="*" element={<Navigate to="/auth" replace />} />
+      </Routes>
     </>
   );
 }
