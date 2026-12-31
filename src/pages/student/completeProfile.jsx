@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   UserRound,
   GraduationCap,
@@ -10,54 +12,157 @@ import {
   ArrowLeft,
   Upload,
 } from "lucide-react";
+import toast from "react-hot-toast";
+const api = axios.create({
+  baseURL: import.meta.env.VITE_BACKEND_URL,
+  withCredentials: true,
+});
 
 export const CompleteProfile = () => {
+  const navigate = useNavigate();
   const [imagePreview, setImagePreview] = useState(null);
+  const [imgfile, setImgFile] = useState(null);
+  const handleImgChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImgFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const getHostelsApi = async () => {
+    try {
+      const res = await api.get("/v1/api/get-hostels");
+      setHostels(res.data.hostels);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getDepartmentsApi = async () => {
+    try {
+      const res = await api.get("/v1/api/get-departments");
+      setDepartments(res.data.departments);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const [hostels, setHostels] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  useEffect(() => {
+    const getAllHostelsAndDepartments = async () => {
+      await getHostelsApi();
+      await getDepartmentsApi();
+    };
+    getAllHostelsAndDepartments();
+  }, []);
+
+  const [roll, setRoll] = useState("");
+  const [branch, setBranch] = useState("");
+  const [hostel, setHostel] = useState("");
+  const [year, setYear] = useState("");
+  const [contact, setContact] = useState("");
+  const [gender, setGender] = useState("");
+
+  const completeProfileHandler = async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append("rollNumber", roll);
+    formData.append("branch", branch);
+    formData.append("hostel", hostel);
+    formData.append("year", year);
+    formData.append("contact", contact);
+    formData.append("gender", gender);
+    if (imgfile) {
+      console.log("img file:", imgfile);
+      formData.append("profileImg", imgfile);
+    }
+    try {
+      const res = await api.post("/v1/api/student/profile/complete", formData);
+      if (res.status === 201 && res.data.success) {
+        toast.success(res.data.message);
+        navigate("/student/dashboard");
+      } else {
+        toast.error(res.data.message);
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "something went wrong");
+      console.log(error);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl">
+    <div className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <button className="mb-6 flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-indigo-600">
-            <ArrowLeft size={18} />
-            Back
-          </button>
-
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-            <UserRound size={25} />
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-200">
+              <GraduationCap size={24} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Campus Flow</h2>
+              <p className="text-xs text-slate-500">Student Portal</p>
+            </div>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Complete Your Profile
-          </h1>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-indigo-600">
+                STUDENT REGISTRATION
+              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                Complete your profile
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+                Just a few more details! Complete your student information to
+                get started with Campus Flow.
+              </p>
+            </div>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500 sm:text-base">
-            Welcome to Campus Flow! Please provide your academic and personal
-            details to get started.
-          </p>
+            <div className="flex items-center gap-2 self-start rounded-full border border-indigo-100 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 sm:self-auto">
+              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+              Profile setup
+            </div>
+          </div>
         </div>
 
-        {/* Form Card */}
+        {/* Main Card */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-5 py-5 sm:px-8">
-            <h2 className="text-lg font-semibold text-slate-800">
-              Student Information
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Fields marked with * are mandatory.
-            </p>
+          {/* Card Header */}
+          <div className="border-b border-slate-100 bg-gradient-to-r from-indigo-50 to-white px-6 py-6 sm:px-9">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm">
+                <UserRound size={22} />
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-800">
+                  Student Information
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Enter your details accurately.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-7 px-5 py-7 sm:px-8">
-            {/* Profile Image */}
-            <div>
-              <label className="mb-3 block text-sm font-semibold text-slate-700">
-                Profile Picture *
-              </label>
+          {/* Form */}
+          <form
+            onSubmit={completeProfileHandler}
+            className="space-y-8 p-6 sm:p-9"
+          >
+            {/* Profile Picture */}
+            <section>
+              <div className="mb-4">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Profile Picture
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Upload a clear picture of yourself.
+                </p>
+              </div>
 
-              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-slate-300 bg-slate-50">
+              <div className="flex flex-col items-center gap-5 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-5 sm:flex-row sm:items-center">
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-white shadow-md ring-1 ring-indigo-100">
                   {imagePreview ? (
                     <img
                       src={imagePreview}
@@ -65,175 +170,249 @@ export const CompleteProfile = () => {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Camera size={30} className="text-slate-400" />
+                    <Camera size={32} className="text-indigo-300" />
                   )}
                 </div>
 
-                <div>
+                <div className="text-center sm:text-left">
                   <label
                     htmlFor="img"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
                   >
                     <Upload size={16} />
-                    Upload Photo
+                    Choose Photo
                   </label>
 
                   <input
-                    type="file"
                     id="img"
-                    name="img"
-                    accept="image/*"
+                    name="profileImg"
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={handleImgChange}
                     className="hidden"
                   />
 
-                  <p className="mt-2 text-xs text-slate-400">
-                    JPG, PNG or WEBP. Recommended square image.
+                  <p className="mt-2 text-xs text-slate-500">
+                    JPG or PNG · Recommended square image
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {imgfile ? imgfile.name : "No image selected"}
                   </p>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {/* Roll Number */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Roll Number <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Hash
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    size={18}
-                  />
-                  <input
-                    type="text"
-                    name="rollNumber"
-                    placeholder="Enter your roll number"
-                    className="w-full rounded-lg border border-slate-200 py-3 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                  />
-                </div>
+            <div className="border-t border-slate-100" />
+
+            {/* Academic Information */}
+            <section>
+              <div className="mb-5">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Academic Information
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Provide your college and academic details.
+                </p>
               </div>
 
-              {/* Branch */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Branch <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <GraduationCap
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    size={18}
-                  />
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* Roll Number */}
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Roll Number <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Hash
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={18}
+                    />
+                    <input
+                      required
+                      type="text"
+                      name="rollNumber"
+                      value={roll}
+                      onChange={(e) => setRoll(e.target.value)}
+                      placeholder="Enter your roll number"
+                      className="w-full rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50"
+                    />
+                  </div>
+                </div>
+
+                {/* Branch */}
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Department / Branch <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <GraduationCap
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={18}
+                    />
+                    <select
+                      required
+                      name="branch"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      className={`w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 ${
+                        branch ? "text-slate-700" : "text-slate-400"
+                      }`}
+                    >
+                      <option value="" disabled>
+                        Select your branch
+                      </option>
+                      {departments.map((d) => (
+                        <option key={d._id} value={d._id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Hostel */}
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Hostel <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Building2
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={18}
+                    />
+                    <select
+                      required
+                      name="hostel"
+                      value={hostel}
+                      onChange={(e) => setHostel(e.target.value)}
+                      className={`w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 ${
+                        hostel ? "text-slate-700" : "text-slate-400"
+                      }`}
+                    >
+                      <option value="" disabled>
+                        Select your hostel
+                      </option>
+                      {hostels.map((h) => (
+                        <option key={h._id} value={h._id}>
+                          {h.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Year */}
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Academic Year <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <CalendarDays
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={18}
+                    />
+                    <select
+                      required
+                      name="year"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                      className={`w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 ${
+                        year ? "text-slate-700" : "text-slate-400"
+                      }`}
+                    >
+                      <option value="" disabled>
+                        Select your year
+                      </option>
+                      <option value="1">1st Year</option>
+                      <option value="2">2nd Year</option>
+                      <option value="3">3rd Year</option>
+                      <option value="4">4th Year</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="border-t border-slate-100" />
+
+            {/* Personal Information */}
+            <section>
+              <div className="mb-5">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Personal Information
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Your contact and basic personal details.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {/* Gender */}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Gender <span className="text-red-500">*</span>
+                  </label>
+
                   <select
-                    name="branch"
-                    defaultValue=""
-                    className="w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-600 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                    required
+                    className={`w-full rounded-xl border border-gray-300 bg-white px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 ${
+                      gender ? "text-gray-800" : "text-gray-400"
+                    }`}
                   >
                     <option value="" disabled>
-                      Select your branch
+                      Select your gender
                     </option>
-                    <option value="CSE">Computer Science Engineering</option>
-                    <option value="ECE">Electronics and Communication</option>
-                    <option value="EE">Electrical Engineering</option>
-                    <option value="ME">Mechanical Engineering</option>
-                    <option value="CE">Civil Engineering</option>
-                    <option value="Other">Other</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
                   </select>
                 </div>
-              </div>
 
-              {/* Hostel */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Hostel <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Building2
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    size={18}
-                  />
-                  <select
-                    name="hostel"
-                    defaultValue=""
-                    className="w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-600 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                  >
-                    <option value="" disabled>
-                      Select your hostel
-                    </option>
-                    <option value="Hostel 1">Hostel 1</option>
-                    <option value="Hostel 2">Hostel 2</option>
-                    <option value="Hostel 3">Hostel 3</option>
-                    <option value="Hostel 4">Hostel 4</option>
-                    <option value="Hostel 5">Hostel 5</option>
-                    <option value="Other">Other</option>
-                  </select>
+                {/* Contact */}
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Contact Number <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Phone
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={18}
+                    />
+                    <input
+                      required
+                      type="tel"
+                      name="contact"
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      maxLength={10}
+                      className="w-full rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50"
+                    />
+                  </div>
                 </div>
               </div>
+            </section>
 
-              {/* Year */}
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Academic Year <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <CalendarDays
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    size={18}
-                  />
-                  <select
-                    name="year"
-                    defaultValue=""
-                    className="w-full appearance-none rounded-lg border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm text-slate-600 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                  >
-                    <option value="" disabled>
-                      Select your year
-                    </option>
-                    <option value="1">1st Year</option>
-                    <option value="2">2nd Year</option>
-                    <option value="3">3rd Year</option>
-                    <option value="4">4th Year</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Contact */}
-              <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Contact Number <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Phone
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    size={18}
-                  />
-                  <input
-                    type="tel"
-                    name="contact"
-                    placeholder="Enter your 10-digit mobile number"
-                    className="w-full rounded-lg border border-slate-200 py-3 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Submit Button */}
+            {/* Footer */}
             <div className="border-t border-slate-100 pt-6">
               <button
-                type="button"
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99]"
+                type="submit"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-indigo-100 transition hover:-translate-y-0.5 hover:bg-indigo-700 active:translate-y-0"
               >
                 Complete Profile
                 <UserRound size={18} />
               </button>
 
-              <p className="mt-3 text-center text-xs text-slate-400">
-                Your information will be used to manage your campus account.
+              <p className="mt-4 text-center text-xs text-slate-400">
+                Your information is securely associated with your Campus Flow
+                account.
               </p>
             </div>
-          </div>
+          </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          Campus Flow · NIT Patna
+        <p className="mt-7 text-center text-xs text-slate-400">
+          © 2026 Campus Flow · NIT Patna
         </p>
       </div>
     </div>

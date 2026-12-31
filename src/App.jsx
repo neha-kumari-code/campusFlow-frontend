@@ -5,6 +5,7 @@ import { Dashboard } from "./pages/student/Dashboard";
 import { Layout } from "./pages/student/Layout";
 import { GoogleLogin } from "./pages/user/login";
 import { CompleteProfile } from "./pages/student/completeProfile";
+import { ReportIssue } from "./pages/student/reportIssue";
 function App() {
   return (
     <>
@@ -18,7 +19,7 @@ function App() {
         <Route path="/student" element={<Layout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="complete-profile" element={<CompleteProfile />} />
-          {/* <Route path="report-issue" element={<ReportIssue />} /> */}
+          <Route path="report-issue" element={<ReportIssue />} />
           {/* <Route path="my-issues" element={<MyIssues />} /> */}
           {/* <Route path="notifications" element={<Notifications />} /> */}
           {/* <Route path="profile" element={<Profile />} /> */}
