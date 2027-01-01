@@ -26,7 +26,7 @@ const menuItems = [
   },
   {
     name: "My Issues",
-    path: "/student/my-issues",
+    path: "/my-issues",
     icon: ClipboardList,
   },
   {
