@@ -1,9 +1,12 @@
 import Sidebar from "../../components/student/Sidebar";
-import { useContext } from "react";
+import { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext.js";
-
+import toast from "react-hot-toast";
+import axios from "axios";
+import { formatDate } from "../../services/formatDate";
 import {
   Plus,
+  FileText,
   ClipboardList,
   Clock3,
   LoaderCircle,
@@ -17,72 +20,6 @@ import {
   UserX,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-
-const stats = [
-  {
-    title: "Total Issues",
-    value: 12,
-    icon: ClipboardList,
-    color: "text-indigo-600",
-    bg: "bg-indigo-50",
-  },
-  {
-    title: "Pending",
-    value: 3,
-    icon: Clock3,
-    color: "text-amber-600",
-    bg: "bg-amber-50",
-  },
-  {
-    title: "In Progress",
-    value: 4,
-    icon: LoaderCircle,
-    color: "text-blue-600",
-    bg: "bg-blue-50",
-  },
-  {
-    title: "Resolved",
-    value: 5,
-    icon: CheckCircle2,
-    color: "text-emerald-600",
-    bg: "bg-emerald-50",
-  },
-];
-
-const recentIssues = [
-  {
-    id: "#CF1024",
-    title: "Water leakage in washroom",
-    category: "Plumbing",
-    location: "Hostel Block A",
-    date: "28 Dec 2026",
-    status: "In Progress",
-  },
-  {
-    id: "#CF1023",
-    title: "Broken street light",
-    category: "Electrical",
-    location: "Campus Road",
-    date: "27 Dec 2026",
-    status: "Resolved",
-  },
-  {
-    id: "#CF1022",
-    title: "Damaged classroom chair",
-    category: "Furniture",
-    location: "Lecture Hall 2",
-    date: "26 Dec 2026",
-    status: "Pending",
-  },
-  {
-    id: "#CF1021",
-    title: "Unclean washroom",
-    category: "Sanitation",
-    location: "Academic Block",
-    date: "25 Dec 2026",
-    status: "Assigned",
-  },
-];
 
 const activities = [
   {
@@ -112,14 +49,54 @@ const activities = [
 ];
 
 const statusStyles = {
-  Pending: "bg-amber-50 text-amber-700",
-  Assigned: "bg-purple-50 text-purple-700",
-  "In Progress": "bg-blue-50 text-blue-700",
-  Resolved: "bg-emerald-50 text-emerald-700",
+  reported: "bg-amber-50 text-amber-700",
+  assigned: "bg-purple-50 text-purple-700",
+  in_progress: "bg-blue-50 text-blue-700",
+  resolved: "bg-emerald-50 text-emerald-700",
 };
 
 export const Dashboard = () => {
   const { loading, user } = useContext(AuthContext);
+  const [recentIssues, setRecentIssues] = useState([]);
+  const [statusCnt, setStatusCnt] = useState({
+    reportedCnt: 0,
+    inProgressCnt: 0,
+    totalCnt: 0,
+  });
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [countsRes, issuesRes] = await Promise.all([
+          axios.get(
+            `${import.meta.env.VITE_BACKEND_URL}/v1/api/issue/get-status-count`,
+            { withCredentials: true },
+          ),
+
+          axios.get(
+            `${import.meta.env.VITE_BACKEND_URL}/v1/api/issue/unresolved/latest`,
+            { withCredentials: true },
+          ),
+        ]);
+
+        if (countsRes.data.success) {
+          setStatusCnt(countsRes.data.cnts);
+        }
+
+        if (issuesRes.data.success) {
+          setRecentIssues(issuesRes.data.issues);
+        }
+      } catch (error) {
+        console.error("Dashboard API error:", error);
+
+        toast.error(
+          error?.response?.data?.message || "Unable to fetch dashboard data",
+        );
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
   if (loading) {
     return (
       <div className="flex min-h-[80vh] items-center justify-center bg-gray-50">
@@ -188,42 +165,64 @@ export const Dashboard = () => {
         </Link>
       </section>
 
-      {/* Statistics Cards */}
-      <section>
-        <div className="mb-4">
-          <h2 className="text-lg font-bold text-gray-800">Overview</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Summary of your reported issues.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-
-            return (
-              <div
-                key={stat.title}
-                className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <div className={`rounded-xl p-3 ${stat.bg}`}>
-                    <Icon size={22} className={stat.color} />
-                  </div>
-
-                  <ArrowUpRight size={18} className="text-gray-300" />
-                </div>
-
-                <h3 className="mt-5 text-3xl font-bold text-gray-900">
-                  {stat.value}
-                </h3>
-
-                <p className="mt-1 text-sm text-gray-500">{stat.title}</p>
+      {/* Issue Statistics */}
+      {!loading && (
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Total Issues */}
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Total Issues
+                </p>
+                <h2 className="mt-2 text-3xl font-bold text-gray-900">
+                  {statusCnt?.totalCnt ?? 0}
+                </h2>
               </div>
-            );
-          })}
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50">
+                <FileText size={24} className="text-indigo-600" />
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-gray-400">
+              Total unresolved issues
+            </p>
+          </div>
+
+          {/* Reported */}
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">Reported</p>
+                <h2 className="mt-2 text-3xl font-bold text-blue-600">
+                  {statusCnt?.reportedCnt ?? 0}
+                </h2>
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50">
+                <ClipboardList size={24} className="text-blue-600" />
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-gray-400">Awaiting review</p>
+          </div>
+
+          {/* In Progress */}
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">In Progress</p>
+                <h2 className="mt-2 text-3xl font-bold text-indigo-600">
+                  {statusCnt?.inProgressCnt ?? 0}
+                </h2>
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50">
+                <Clock3 size={24} className="text-indigo-600" />
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-gray-400">
+              Currently being addressed
+            </p>
+          </div>
         </div>
-      </section>
+      )}
 
       {/* Recent Issues */}
       <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -231,12 +230,12 @@ export const Dashboard = () => {
           <div>
             <h2 className="text-lg font-bold text-gray-800">Recent Issues</h2>
             <p className="mt-1 text-sm text-gray-500">
-              Track the status of your latest complaints.
+              Track the status of your campus complaints.
             </p>
           </div>
 
           <Link
-            to="/student/my-issues"
+            to="/all-issues"
             className="flex w-fit items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
           >
             View All <ArrowUpRight size={16} />
@@ -256,27 +255,27 @@ export const Dashboard = () => {
 
             <tbody className="divide-y divide-gray-100">
               {recentIssues.map((issue) => (
-                <tr key={issue.id} className="transition hover:bg-gray-50">
+                <tr key={issue._id} className="transition hover:bg-gray-50">
                   <td className="px-5 py-4">
                     <p className="text-sm font-semibold text-gray-800">
                       {issue.title}
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
-                      {issue.id} · {issue.category}
+                      {issue.category}
                     </p>
                   </td>
 
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5 text-sm text-gray-600">
                       <MapPin size={15} />
-                      {issue.location}
+                      {issue.location?.name}
                     </div>
                   </td>
 
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-500">
                       <CalendarDays size={15} />
-                      {issue.date}
+                      {formatDate(issue.createdAt)}
                     </div>
                   </td>
 

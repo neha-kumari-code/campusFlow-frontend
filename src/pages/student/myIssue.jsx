@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import axios from "axios";
+import { formatDate } from "../../services/formatDate";
+import { statusStyles } from "../../services/statusStyle";
 import {
   Plus,
   MapPin,
@@ -15,28 +17,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-const statusStyles = {
-  reported: "bg-blue-100 text-blue-700",
-  being_reviewed: "bg-yellow-100 text-yellow-700",
-  assigned: "bg-purple-100 text-purple-700",
-  in_progress: "bg-indigo-100 text-indigo-700",
-  resolved: "bg-green-100 text-green-700",
-  reopened: "bg-orange-100 text-orange-700",
-  closed: "bg-gray-100 text-gray-700",
-  rejected: "bg-red-100 text-red-700",
-};
-
 const formatLabel = (value = "") =>
   value.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
-
-const formatDate = (date) =>
-  date
-    ? new Date(date).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "Date unavailable";
 
 export const MyIssues = () => {
   const navigate = useNavigate();
@@ -123,7 +105,6 @@ export const MyIssues = () => {
           </button>
         </div>
 
-        {/* Issue count */}
         {/* Issue Statistics */}
         {!loading && (
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

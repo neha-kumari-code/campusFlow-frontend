@@ -8,6 +8,7 @@ import { CompleteProfile } from "./pages/student/completeProfile";
 import { ReportIssue } from "./pages/student/reportIssue";
 import { Issue } from "./pages/student/issue";
 import { MyIssues } from "./pages/student/myIssue";
+import { AllIssues } from "./pages/student/allIssues";
 function App() {
   return (
     <>
@@ -31,6 +32,7 @@ function App() {
         <Route element={<Layout />}>
           <Route path="/issue/:issueId" element={<Issue />} />
           <Route path="/my-issues" element={<MyIssues />} />
+          <Route path="/all-issues" element={<AllIssues />} />
         </Route>
         {/* Staff routes */}
         {/* <Route path="/staff/dashboard" element={<StaffDashboard />} /> */}
